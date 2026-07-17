@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>科研经费管理台账</title>
+<style>
+/* ============================================================ */
+/* 1. CSS Variables (Design Tokens)                              */
+/* ============================================================ */
+:root {
+  --color-primary: #1a5276;
+  --color-primary-light: #2980b9;
+  --color-primary-bg: #eaf2f8;
+  --color-success: #27ae60;
+  --color-success-bg: #eafaf1;
+  --color-warning: #e67e22;
+  --color-warning-bg: #fef5e7;
+  --color-danger: #c0392b;
+  --color-danger-bg: #fdedec;
+  --color-bg: #f0f2f5;
+  --color-card: #ffffff;
+  --color-border: #dcdfe4;
+  --color-text: #2c3e50;
+  --color-text-secondary: #7f8c8d;
+  --color-text-muted: #b0b8c1;
+  --radius: 8px;
+  --radius-sm: 4px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  --transition: 0.2s ease;
+}
+
+/* ============================================================ */
+/* 2. Reset / Base                                               */
+/* ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-family);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ============================================================ */
+/* 3. Layout                                                     */
+/* ============================================================ */
+.app-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* ---- Header ---- */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.header-left h1 {
+  font-size: 1.5rem;
+  color: var(--color-primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.header-right label {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* ---- Dashboard ---- */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--color-card);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stat-card .stat-label {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.stat-card .stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+.stat-card.total     .stat-value { color: var(--color-primary); }
+.stat-card.spent     .stat-value { color: var(--color-warning); }
+.stat-card.remaining .stat-value { color: var(--color-success); }
+.stat-card.over-budget .stat-value { color: var(--color-danger); }
+
+/* ---- Categories ---- */
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 18px;
+  background: var(--color-primary-light);
+  border-radius: 2px;
+}
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.category-card {
+  background: var(--color-card);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  transition: box-shadow var(--transition);
+}
+.category-card:hover { box-shadow: var(--shadow-md); }
+.category-card .cat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.category-card .cat-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.category-card .cat-amounts {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+}
+.category-card .cat-amounts .cat-remaining {
+  font-weight: 600;
+}
+.category-card .cat-amounts .cat-remaining.positive { color: var(--color-success); }
+.category-card .cat-amounts .cat-remaining.negative { color: var(--color-danger); }
+
+/* Progress bar */
+.progress-bar {
+  height: 6px;
+  background: #e9ecef;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-bar .progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.4s ease, background 0.4s ease;
+}
+.progress-fill.low    { background: var(--color-success); }
+.progress-fill.medium { background: var(--color-warning); }
+.progress-fill.high   { background: var(--color-danger); }
+.progress-fill.over   { background: #8b0000; animation: pulse 1.5s infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ---- Transaction Section ---- */
+.transaction-section {
+  background: var(--color-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px 24px;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---- Table ---- */
+.table-wrapper { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+thead th {
+  background: #f8f9fa;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  border-bottom: 2px solid var(--color-border);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--transition);
+}
+thead th:hover { color: var(--color-primary); }
+thead th .sort-arrow { margin-left: 4px; font-size: 0.7rem; }
+tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+tbody tr:hover { background: #f8f9ff; }
+.amount-cell { font-weight: 600; text-align: right; white-space: nowrap; }
+.actions-cell { white-space: nowrap; text-align: center; }
+.actions-cell button { margin: 0 2px; }
+
+/* Status chips */
+.status-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.status-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid var(--color-border);
+  background: #f8f9fa;
+  color: var(--color-text-muted);
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.status-chip:hover { border-color: var(--color-primary-light); }
+.status-chip.active {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+  background: var(--color-card);
+  color: var(--color-text);
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--color-primary-light); color: var(--color-primary); }
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+.btn-primary:hover { background: var(--color-primary-light); border-color: var(--color-primary-light); color: #fff; }
+.btn-success { background: var(--color-success); color: #fff; border-color: var(--color-success); }
+.btn-success:hover { background: #219a52; }
+.btn-danger { color: var(--color-danger); border-color: var(--color-danger); }
+.btn-danger:hover { background: var(--color-danger); color: #fff; }
+.btn-sm { padding: 4px 10px; font-size: 0.78rem; }
+.btn-xs { padding: 2px 8px; font-size: 0.72rem; }
+
+/* ---- Form Controls ---- */
+select, input[type="text"], input[type="number"], input[type="date"] {
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--color-text);
+  background: #fff;
+  transition: border-color var(--transition);
+}
+select:focus, input:focus { outline: none; border-color: var(--color-primary-light); box-shadow: 0 0 0 2px rgba(41,128,185,0.15); }
+select { min-width: 140px; }
+
+/* ---- Modals ---- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+.modal-overlay.hidden { display: none; }
+.modal {
+  background: var(--color-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 28px;
+}
+.modal h2 {
+  font-size: 1.15rem;
+  margin-bottom: 20px;
+  color: var(--color-primary);
+}
+.modal .form-group {
+  margin-bottom: 14px;
+}
+.modal .form-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin-bottom: 4px;
+}
+.modal .form-group input,
+.modal .form-group select {
+  width: 100%;
+}
+.modal .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.modal .checkbox-group {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.modal .checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-weight: 400;
+  color: var(--color-text);
+}
+.modal .checkbox-group input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--color-primary);
+}
+.modal .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Category sub-form in project modal */
+.cat-sub-form { margin-top: 4px; }
+.cat-sub-row {
+  display: grid;
+  grid-template-columns: 1fr 120px 50px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cat-sub-row input { width: 100%; }
+.btn-icon {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: var(--color-danger);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition);
+}
+.btn-icon:hover { background: var(--color-danger-bg); }
+
+/* ---- Empty States ---- */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--color-text-muted);
+}
+.empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+.empty-state .empty-text { font-size: 0.9rem; margin-bottom: 8px; }
+.empty-state .empty-hint { font-size: 0.8rem; }
+
+/* ---- Footer ---- */
+.footer {
+  margin-top: 24px;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+/* ---- Utility ---- */
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+.mt-8 { margin-top: 8px; }
+
+/* ---- Responsive ---- */
+@media (max-width: 768px) {
+  .app-container { padding: 12px; }
+  .dashboard { grid-template-columns: 1fr; }
+  .category-grid { grid-template-columns: 1fr; }
+  .header { flex-direction: column; align-items: flex-start; }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .modal .form-row { grid-template-columns: 1fr; }
+  .modal { padding: 20px; max-width: 100%; }
+  .stat-card .stat-value { font-size: 1.35rem; }
+}
+
+@media print {
+  body { background: #fff; }
+  .header-right, .toolbar, .actions-cell, .footer, .btn, .modal-overlay { display: none !important; }
+  .stat-card, .category-card, .transaction-section { box-shadow: none; border: 1px solid #ddd; }
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- HTML Structure                                               -->
+<!-- ============================================================ -->
+<div class="app-container">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>📊 科研经费管理台账</h1>
+    </div>
+    <div class="header-right">
+      <label for="project-select">当前课题：</label>
+      <select id="project-select">
+        <option value="">-- 请先创建课题 --</option>
+      </select>
+      <button class="btn btn-primary" id="btn-new-project">＋ 新建课题</button>
+      <button class="btn" id="btn-edit-project" style="display:none;">✎ 编辑课题</button>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="dashboard" id="dashboard">
+    <div class="stat-card total">
+      <span class="stat-label">经费总额（元）</span>
+      <span class="stat-value" id="stat-total">0.00</span>
+    </div>
+    <div class="stat-card spent">
+      <span class="stat-label">已支出（元）</span>
+      <span class="stat-value" id="stat-spent">0.00</span>
+    </div>
+    <div class="stat-card remaining">
+      <span class="stat-label">剩余经费（元）</span>
+      <span class="stat-value" id="stat-remaining">0.00</span>
+    </div>
+  </div>
+
+  <!-- Category Breakdown -->
+  <div class="section-title" style="margin-top:4px;">经费分类概览</div>
+  <div class="category-grid" id="category-grid"></div>
+  <div class="empty-state" id="category-empty">
+    <div class="empty-icon">📂</div>
+    <div class="empty-text">暂无经费分类</div>
+    <div class="empty-hint">请编辑课题添加经费分类</div>
+  </div>
+
+  <!-- Transactions -->
+  <div class="transaction-section">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <select id="filter-category">
+          <option value="">全部类别</option>
+        </select>
+        <span style="font-size:0.82rem;color:var(--color-text-secondary);" id="tx-count">共 0 条记录</span>
+      </div>
+      <div>
+        <button class="btn btn-primary" id="btn-add-transaction">＋ 新增报销</button>
+        <button class="btn" id="btn-export">📥 导出 CSV</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="date">日期 <span class="sort-arrow"></span></th>
+            <th data-sort="categoryName">经费类别 <span class="sort-arrow"></span></th>
+            <th data-sort="summary">报销摘要 <span class="sort-arrow"></span></th>
+            <th data-sort="handler">经手人 <span class="sort-arrow"></span></th>
+            <th data-sort="invoiceNumber">发票号 <span class="sort-arrow"></span></th>
+            <th data-sort="amount" class="text-right">金额（元） <span class="sort-arrow"></span></th>
+            <th class="text-center">状态</th>
+            <th class="text-center">操作</th>
+          </tr>
+        </thead>
+        <tbody id="transaction-tbody">
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state hidden" id="transaction-empty">
+      <div class="empty-icon">📝</div>
+      <div class="empty-text" id="empty-main-text">暂无报销记录</div>
+      <div class="empty-hint" id="empty-sub-text">请点击「新增报销」添加第一条记录</div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    科研经费管理台账 · 数据存储在浏览器本地 · <span id="footer-last-save"></span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Modals                                                       -->
+<!-- ============================================================ -->
+<div class="modal-overlay hidden" id="modal-overlay">
+  <!-- Transaction Modal -->
+  <div class="modal hidden" id="modal-transaction">
+    <h2 id="modal-tx-title">新增报销记录</h2>
+    <form id="form-transaction" autocomplete="off">
+      <input type="hidden" id="tx-id" value="">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="tx-date">日期 *</label>
+          <input type="date" id="tx-date" required>
+        </div>
+        <div class="form-group">
+          <label for="tx-category">经费类别 *</label>
+          <select id="tx-category" required></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="tx-summary">报销摘要 *</label>
+        <input type="text" id="tx-summary" placeholder="例如：购买实验试剂" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="tx-handler">经手人 *</label>
+          <input type="text" id="tx-handler" placeholder="经手人姓名" required>
+        </div>
+        <div class="form-group">
+          <label for="tx-invoice">发票号</label>
+          <input type="text" id="tx-invoice" placeholder="发票号码（选填）">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="tx-amount">金额（元）*</label>
+        <input type="number" id="tx-amount" placeholder="0.00" step="0.01" min="0.01" required>
+      </div>
+      <div class="form-group">
+        <label>状态标记</label>
+        <div class="checkbox-group">
+          <label><input type="checkbox" id="tx-status-office"> 在科研处</label>
+          <label><input type="checkbox" id="tx-status-oa"> 已发OA</label>
+          <label><input type="checkbox" id="tx-status-paid"> 已打款</label>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn" id="btn-tx-cancel">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Project Modal -->
+  <div class="modal hidden" id="modal-project">
+    <h2 id="modal-prj-title">新建课题</h2>
+    <form id="form-project" autocomplete="off">
+      <input type="hidden" id="prj-id" value="">
+      <div class="form-group">
+        <label for="prj-name">课题名称 *</label>
+        <input type="text" id="prj-name" placeholder="例如：国家重点研发计划-2024" required>
+      </div>
+      <div class="form-group">
+        <label for="prj-budget">经费总额（元）*</label>
+        <input type="number" id="prj-budget" placeholder="0.00" step="0.01" min="0.01" required>
+      </div>
+      <div class="form-group">
+        <label>经费分类</label>
+        <div class="cat-sub-form" id="cat-sub-form"></div>
+        <button type="button" class="btn btn-sm mt-8" id="btn-add-category">＋ 添加分类</button>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-danger btn-sm" id="btn-delete-project" style="display:none;margin-right:auto;">删除课题</button>
+        <button type="button" class="btn" id="btn-prj-cancel">取消</button>
+        <button type="submit" class="btn btn-primary">保存课题</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- JavaScript                                                   -->
+<!-- ============================================================ -->
+<script>
+(function() {
+'use strict';
+
+// ================================================================
+// 3.1 Constants & Config
+// ================================================================
+const STORAGE_KEY_PROJECTS = 'fund_projects';
+const STORAGE_KEY_TRANSACTIONS = 'fund_transactions';
+
+// ==================== SUPABASE 配置（改成你自己的） ====================
+// 在 https://supabase.com 创建免费项目后，把下面两个值替换掉即可启用多人协作
+// 留空则自动使用浏览器本地存储（单人使用）
+const SUPABASE_URL = 'https://qlysfptemkyvricfiiao.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFseXNmcHRlbWt5dnJpY2ZpaWFvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNDI5MDUsImV4cCI6MjA5OTgxODkwNX0.PJ_n29Ji5ECLoTnSNGkbVoIY_xf7udknjhVtSe9KmFs';
+// =====================================================================
+
+const USE_SUPABASE = !!(SUPABASE_URL && SUPABASE_KEY && typeof supabase !== 'undefined');
+
+// ================================================================
+// 3.2 App State
+// ================================================================
+const AppState = {
+  projects: [],
+  transactions: [],
+  selectedProjectId: null,
+  categoryFilterId: '',       // '' = all
+  editingTransactionId: null, // null = add mode
+  editingProjectId: null,     // null = add mode
+  sortColumn: 'date',
+  sortDirection: 'desc'
+};
+
+// ================================================================
+// 3.3 Data Store (localStorage + optional Supabase)
+// ================================================================
+
+// Supabase 客户端（仅当配置了 URL 和 Key 时初始化）
+let sb = null;
+
+// ===== localStorage helpers (always available) =====
+function loadFromLocalStorage() {
+  try {
+    const p = localStorage.getItem(STORAGE_KEY_PROJECTS);
+    const t = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
+    AppState.projects = p ? JSON.parse(p) : [];
+    AppState.transactions = t ? JSON.parse(t) : [];
+    return true;
+  } catch (e) {
+    console.error('本地数据加载失败', e);
+    AppState.projects = [];
+    AppState.transactions = [];
+    return false;
+  }
+}
+
+function saveToLocalStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY_PROJECTS, JSON.stringify(AppState.projects));
+    localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(AppState.transactions));
+    return true;
+  } catch (e) {
+    console.error('本地存储失败', e);
+    return false;
+  }
+}
+
+// ===== Supabase helpers (only when configured) =====
+async function loadFromSupabase() {
+  if (!USE_SUPABASE || !sb) return false;
+  try {
+    const [pr, tr] = await Promise.all([
+      sb.from('projects').select('*').order('created_at', { ascending: false }),
+      sb.from('transactions').select('*').order('date', { ascending: false })
+    ]);
+    if (pr.error || tr.error) {
+      console.error('Supabase 加载失败', pr.error || tr.error);
+      return false;
+    }
+    AppState.projects = pr.data.map(p => ({
+      ...p,
+      id: p.id,
+      totalBudget: Number(p.total_budget),
+      categories: typeof p.categories === 'string' ? JSON.parse(p.categories) : p.categories,
+      createdAt: p.created_at
+    }));
+    AppState.transactions = tr.data.map(t => ({
+      ...t,
+      id: t.id,
+      projectId: t.project_id,
+      categoryId: t.category_id,
+      invoiceNumber: t.invoice_number,
+      statusAtResearchOffice: t.status_research_office,
+      statusOASent: t.status_oa_sent,
+      statusPaymentMade: t.status_payment_made
+    }));
+    return true;
+  } catch (e) {
+    console.error('Supabase 加载异常', e);
+    return false;
+  }
+}
+
+async function saveToSupabaseProject(project) {
+  if (!USE_SUPABASE || !sb) return false;
+  const row = {
+    id: project.id,
+    name: project.name,
+    total_budget: project.totalBudget,
+    categories: JSON.stringify(project.categories),
+    created_at: project.createdAt
+  };
+  const { error } = await sb.from('projects').upsert(row);
+  if (error) { console.error('保存项目失败', error); return false; }
+  return true;
+}
+
+async function deleteSupabaseProject(id) {
+  if (!USE_SUPABASE || !sb) return false;
+  await sb.from('transactions').delete().eq('project_id', id);
+  const { error } = await sb.from('projects').delete().eq('id', id);
+  if (error) { console.error('删除项目失败', error); return false; }
+  return true;
+}
+
+async function saveToSupabaseTransaction(tx) {
+  if (!USE_SUPABASE || !sb) return false;
+  const row = {
+    id: tx.id,
+    project_id: tx.projectId,
+    category_id: tx.categoryId,
+    date: tx.date,
+    summary: tx.summary,
+    handler: tx.handler,
+    invoice_number: tx.invoiceNumber,
+    amount: tx.amount,
+    status_research_office: tx.statusAtResearchOffice,
+    status_oa_sent: tx.statusOASent,
+    status_payment_made: tx.statusPaymentMade
+  };
+  const { error } = await sb.from('transactions').upsert(row);
+  if (error) { console.error('保存报销失败', error); return false; }
+  return true;
+}
+
+async function deleteSupabaseTransaction(id) {
+  if (!USE_SUPABASE || !sb) return false;
+  const { error } = await sb.from('transactions').delete().eq('id', id);
+  if (error) { console.error('删除报销失败', error); return false; }
+  return true;
+}
+
+// 订阅实时变更（多人协作的核心）
+function subscribeSupabaseRealtime() {
+  if (!USE_SUPABASE || !sb) return;
+  const channel = sb.channel('realtime-changes');
+
+  channel.on('postgres_changes',
+    { event: '*', schema: 'public', table: 'projects' },
+    () => { loadAndRender(); }
+  );
+  channel.on('postgres_changes',
+    { event: '*', schema: 'public', table: 'transactions' },
+    () => { loadAndRender(); }
+  );
+  channel.subscribe();
+  console.log('🔗 实时协作已连接');
+}
+
+// ===== Unified load/save =====
+async function loadData() {
+  if (USE_SUPABASE && sb) {
+    const ok = await loadFromSupabase();
+    if (!ok) {
+      console.warn('Supabase 加载失败，回退到本地存储');
+      loadFromLocalStorage();
+    }
+  } else {
+    loadFromLocalStorage();
+  }
+}
+
+function saveData() {
+  saveToLocalStorage(); // always save locally as backup
+  document.getElementById('footer-last-save').textContent =
+    '最后保存：' + new Date().toLocaleTimeString('zh-CN');
+}
+
+async function loadAndRender() {
+  await loadData();
+  render();
+}
+
+// ================================================================
+// 3.4 UUID Generation
+// ================================================================
+function generateId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+}
+
+// ================================================================
+// 3.5 Utility Functions
+// ================================================================
+function roundAmount(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function formatCurrency(n) {
+  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getCurrentProject() {
+  return AppState.projects.find(p => p.id === AppState.selectedProjectId) || null;
+}
+
+function getCategoryById(project, categoryId) {
+  if (!project) return null;
+  return project.categories.find(c => c.id === categoryId) || null;
+}
+
+function getCategoryName(project, categoryId) {
+  const cat = getCategoryById(project, categoryId);
+  return cat ? cat.name : '未知分类';
+}
+
+// ================================================================
+// 3.6 Computed Values
+// ================================================================
+function getCategorySpent(projectId, categoryId) {
+  return AppState.transactions
+    .filter(t => t.projectId === projectId && t.categoryId === categoryId)
+    .reduce((sum, t) => roundAmount(sum + t.amount), 0);
+}
+
+function getCategoryRemaining(project, categoryId) {
+  const cat = getCategoryById(project, categoryId);
+  if (!cat) return 0;
+  return roundAmount(cat.budget - getCategorySpent(project.id, categoryId));
+}
+
+function getProjectSpent(projectId) {
+  return AppState.transactions
+    .filter(t => t.projectId === projectId)
+    .reduce((sum, t) => roundAmount(sum + t.amount), 0);
+}
+
+function getProjectRemaining(project) {
+  if (!project) return 0;
+  return roundAmount(project.totalBudget - getProjectSpent(project.id));
+}
+
+function getCategoryUsagePercent(project, categoryId) {
+  const cat = getCategoryById(project, categoryId);
+  if (!cat || cat.budget === 0) return 0;
+  return Math.min(100, (getCategorySpent(project.id, categoryId) / cat.budget) * 100);
+}
+
+// ================================================================
+// 3.7 Mutation Functions
+// ================================================================
+
+// -- Projects --
+async function addProject(name, totalBudget, categories) {
+  const project = {
+    id: generateId(),
+    name: name.trim(),
+    totalBudget: roundAmount(totalBudget),
+    categories: categories.map(c => ({
+      id: generateId(),
+      name: c.name.trim(),
+      budget: roundAmount(c.budget)
+    })),
+    createdAt: new Date().toISOString()
+  };
+  AppState.projects.push(project);
+  AppState.selectedProjectId = project.id;
+  saveData();
+  await saveToSupabaseProject(project);
+  render();
+  return project;
+}
+
+async function updateProject(id, name, totalBudget, categories) {
+  const idx = AppState.projects.findIndex(p => p.id === id);
+  if (idx === -1) return null;
+
+  const project = AppState.projects[idx];
+  // Build new categories, preserving IDs for existing ones
+  const newCategories = categories.map(c => {
+    if (c.id) {
+      // Existing category: update name and budget
+      return { id: c.id, name: c.name.trim(), budget: roundAmount(c.budget) };
+    }
+    // New category
+    return { id: generateId(), name: c.name.trim(), budget: roundAmount(c.budget) };
+  });
+
+  // Collect removed category IDs for orphan detection
+  const oldCatIds = new Set(project.categories.map(c => c.id));
+  const newCatIds = new Set(newCategories.map(c => c.id));
+  const removedCatIds = [...oldCatIds].filter(id => !newCatIds.has(id));
+
+  // Check if removed categories have transactions
+  if (removedCatIds.length > 0) {
+    const orphanCount = AppState.transactions.filter(
+      t => t.projectId === id && removedCatIds.includes(t.categoryId)
+    ).length;
+    if (orphanCount > 0) {
+      if (!confirm(
+        `删除的分类中有 ${orphanCount} 条报销记录。\n\n` +
+        `这些记录的分类将显示为"未知分类"。\n\n确定要继续吗？`
+      )) {
+        return null; // cancelled
+      }
+    }
+  }
+
+  project.name = name.trim();
+  project.totalBudget = roundAmount(totalBudget);
+  project.categories = newCategories;
+  saveData();
+  await saveToSupabaseProject(project);
+  render();
+  return project;
+}
+
+async function deleteProject(id) {
+  const project = AppState.projects.find(p => p.id === id);
+  if (!project) return;
+
+  const txCount = AppState.transactions.filter(t => t.projectId === id).length;
+  const msg = txCount > 0
+    ? `确定要删除课题「${project.name}」吗？\n\n该课题下的 ${txCount} 条报销记录也将被永久删除。`
+    : `确定要删除课题「${project.name}」吗？`;
+
+  if (!confirm(msg)) return;
+
+  AppState.projects = AppState.projects.filter(p => p.id !== id);
+  AppState.transactions = AppState.transactions.filter(t => t.projectId !== id);
+
+  if (AppState.selectedProjectId === id) {
+    AppState.selectedProjectId = AppState.projects.length > 0 ? AppState.projects[0].id : null;
+  }
+
+  saveData();
+  await deleteSupabaseProject(id);
+  render();
+}
+
+// -- Transactions --
+async function addTransaction(data) {
+  const project = getCurrentProject();
+  if (!project) return null;
+
+  const cat = getCategoryById(project, data.categoryId);
+  if (!cat) return null;
+
+  const tx = {
+    id: generateId(),
+    projectId: project.id,
+    categoryId: data.categoryId,
+    date: data.date,
+    summary: data.summary.trim(),
+    handler: data.handler.trim(),
+    invoiceNumber: (data.invoiceNumber || '').trim(),
+    amount: roundAmount(data.amount),
+    statusAtResearchOffice: !!data.statusAtResearchOffice,
+    statusOASent: !!data.statusOASent,
+    statusPaymentMade: !!data.statusPaymentMade
+  };
+  AppState.transactions.push(tx);
+  saveData();
+  await saveToSupabaseTransaction(tx);
+  render();
+  return tx;
+}
+
+async function updateTransaction(id, data) {
+  const idx = AppState.transactions.findIndex(t => t.id === id);
+  if (idx === -1) return null;
+
+  const tx = AppState.transactions[idx];
+  if (data.categoryId !== undefined) tx.categoryId = data.categoryId;
+  if (data.date !== undefined) tx.date = data.date;
+  if (data.summary !== undefined) tx.summary = data.summary.trim();
+  if (data.handler !== undefined) tx.handler = data.handler.trim();
+  if (data.invoiceNumber !== undefined) tx.invoiceNumber = (data.invoiceNumber || '').trim();
+  if (data.amount !== undefined) tx.amount = roundAmount(data.amount);
+  if (data.statusAtResearchOffice !== undefined) tx.statusAtResearchOffice = !!data.statusAtResearchOffice;
+  if (data.statusOASent !== undefined) tx.statusOASent = !!data.statusOASent;
+  if (data.statusPaymentMade !== undefined) tx.statusPaymentMade = !!data.statusPaymentMade;
+
+  saveData();
+  await saveToSupabaseTransaction(tx);
+  render();
+  return tx;
+}
+
+async function deleteTransaction(id) {
+  const tx = AppState.transactions.find(t => t.id === id);
+  if (!tx) return;
+  if (!confirm(`确定要删除「${tx.summary}」这条报销记录吗？`)) return;
+  AppState.transactions = AppState.transactions.filter(t => t.id !== id);
+  saveData();
+  await deleteSupabaseTransaction(id);
+  render();
+}
+
+// Toggle a single status field
+async function toggleStatus(id, field) {
+  const tx = AppState.transactions.find(t => t.id === id);
+  if (!tx) return;
+  tx[field] = !tx[field];
+  saveData();
+  await saveToSupabaseTransaction(tx);
+  render();
+}
+
+// ================================================================
+// 3.8 Filter / Sort
+// ================================================================
+function getFilteredTransactions() {
+  let txs = AppState.transactions.filter(t => t.projectId === AppState.selectedProjectId);
+  if (AppState.categoryFilterId) {
+    txs = txs.filter(t => t.categoryId === AppState.categoryFilterId);
+  }
+  return txs;
+}
+
+function getSortedTransactions(txs) {
+  const col = AppState.sortColumn;
+  const dir = AppState.sortDirection === 'asc' ? 1 : -1;
+  const project = getCurrentProject();
+
+  return [...txs].sort((a, b) => {
+    let va, vb;
+    switch (col) {
+      case 'date':
+        va = a.date; vb = b.date;
+        break;
+      case 'categoryName':
+        va = getCategoryName(project, a.categoryId);
+        vb = getCategoryName(project, b.categoryId);
+        break;
+      case 'summary':
+        va = a.summary; vb = b.summary;
+        break;
+      case 'handler':
+        va = a.handler; vb = b.handler;
+        break;
+      case 'invoiceNumber':
+        va = a.invoiceNumber; vb = b.invoiceNumber;
+        break;
+      case 'amount':
+        va = a.amount; vb = b.amount;
+        break;
+      default:
+        return 0;
+    }
+    if (typeof va === 'string') {
+      return va.localeCompare(vb, 'zh-CN') * dir;
+    }
+    return (va - vb) * dir;
+  });
+}
+
+// ================================================================
+// 3.9 CSV Export
+// ================================================================
+function exportCSV() {
+  const project = getCurrentProject();
+  if (!project) { alert('请先选择一个课题'); return; }
+
+  const txs = getSortedTransactions(getFilteredTransactions());
+  if (txs.length === 0) { alert('当前没有可导出的报销记录'); return; }
+
+  const BOM = '﻿';
+  const headers = ['日期', '经费类别', '报销摘要', '经手人', '发票号', '金额（元）', '在科研处', '已发OA', '已打款'];
+  const rows = txs.map(t => [
+    t.date,
+    getCategoryName(project, t.categoryId),
+    t.summary,
+    t.handler,
+    t.invoiceNumber,
+    t.amount.toFixed(2),
+    t.statusAtResearchOffice ? '是' : '否',
+    t.statusOASent ? '是' : '否',
+    t.statusPaymentMade ? '是' : '否'
+  ]);
+
+  const csv = BOM + [headers, ...rows].map(row =>
+    row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')
+  ).join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeName = project.name.replace(/[\\/:*?"<>|]/g, '_');
+  a.download = `经费台账_${safeName}_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ================================================================
+// 3.10 Modal Management
+// ================================================================
+function openTransactionModal(transactionId) {
+  AppState.editingTransactionId = transactionId;
+  renderModals();
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+function openProjectModal(projectId) {
+  AppState.editingProjectId = projectId;
+  renderModals();
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+function closeModal() {
+  AppState.editingTransactionId = null;
+  AppState.editingProjectId = null;
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+// ================================================================
+// 3.11 Render Functions
+// ================================================================
+
+// -- Header: Project Selector --
+function renderHeader() {
+  const sel = document.getElementById('project-select');
+  sel.innerHTML = '';
+
+  if (AppState.projects.length === 0) {
+    sel.innerHTML = '<option value="">-- 请先创建课题 --</option>';
+    AppState.selectedProjectId = null;
+    document.getElementById('btn-edit-project').style.display = 'none';
+  } else {
+    AppState.projects.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      sel.appendChild(opt);
+    });
+    // Use AppState as sole source of truth — never read back from DOM
+    if (!AppState.selectedProjectId || !AppState.projects.some(p => p.id === AppState.selectedProjectId)) {
+      AppState.selectedProjectId = AppState.projects[0].id;
+    }
+    sel.value = AppState.selectedProjectId;
+    document.getElementById('btn-edit-project').style.display = 'inline-flex';
+  }
+}
+
+// -- Dashboard --
+function renderDashboard() {
+  const project = getCurrentProject();
+  const total = project ? project.totalBudget : 0;
+  const spent = project ? getProjectSpent(project.id) : 0;
+  const remaining = project ? getProjectRemaining(project) : 0;
+
+  document.getElementById('stat-total').textContent = formatCurrency(total);
+  document.getElementById('stat-spent').textContent = formatCurrency(spent);
+
+  const remainingCard = document.querySelector('.stat-card.remaining');
+  const remainingEl = document.getElementById('stat-remaining');
+  remainingEl.textContent = formatCurrency(remaining);
+
+  if (remaining < 0) {
+    remainingCard.classList.add('over-budget');
+  } else {
+    remainingCard.classList.remove('over-budget');
+  }
+}
+
+// -- Category Grid --
+function renderCategories() {
+  const project = getCurrentProject();
+  const grid = document.getElementById('category-grid');
+  const empty = document.getElementById('category-empty');
+
+  if (!project || project.categories.length === 0) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  grid.innerHTML = project.categories.map(cat => {
+    const spent = getCategorySpent(project.id, cat.id);
+    const remaining = getCategoryRemaining(project, cat.id);
+    const pct = getCategoryUsagePercent(project, cat.id);
+
+    let levelClass = 'low';
+    if (pct > 100) levelClass = 'over';
+    else if (pct > 80) levelClass = 'high';
+    else if (pct > 50) levelClass = 'medium';
+
+    const remainingClass = remaining >= 0 ? 'positive' : 'negative';
+
+    return `
+      <div class="category-card">
+        <div class="cat-header">
+          <span class="cat-name">${escapeHtml(cat.name)}</span>
+        </div>
+        <div class="cat-amounts">
+          <span>预算：¥${formatCurrency(cat.budget)}</span>
+          <span>已用：¥${formatCurrency(spent)}</span>
+          <span class="cat-remaining ${remainingClass}">余额：¥${formatCurrency(remaining)}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${levelClass}" style="width:${Math.min(100, pct)}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// -- Transaction Table --
+function renderTransactions() {
+  const project = getCurrentProject();
+  const tbody = document.getElementById('transaction-tbody');
+  const emptyDiv = document.getElementById('transaction-empty');
+  const table = tbody.closest('table');
+  const txCount = document.getElementById('tx-count');
+
+  if (!project) {
+    tbody.innerHTML = '';
+    table.classList.add('hidden');
+    emptyDiv.classList.remove('hidden');
+    document.getElementById('empty-main-text').textContent = '请先创建或选择一个课题';
+    document.getElementById('empty-sub-text').textContent = '';
+    txCount.textContent = '共 0 条记录';
+    return;
+  }
+
+  const txs = getSortedTransactions(getFilteredTransactions());
+
+  if (txs.length === 0) {
+    tbody.innerHTML = '';
+    table.classList.add('hidden');
+    emptyDiv.classList.remove('hidden');
+    if (AppState.categoryFilterId) {
+      document.getElementById('empty-main-text').textContent = '该分类下暂无报销记录';
+    } else {
+      document.getElementById('empty-main-text').textContent = '暂无报销记录';
+    }
+    document.getElementById('empty-sub-text').textContent = '请点击「新增报销」添加第一条记录';
+  } else {
+    table.classList.remove('hidden');
+    emptyDiv.classList.add('hidden');
+
+    tbody.innerHTML = txs.map(tx => {
+      const catName = getCategoryName(project, tx.categoryId);
+      const chips = [
+        { field: 'statusAtResearchOffice', label: '科研处' },
+        { field: 'statusOASent', label: 'OA' },
+        { field: 'statusPaymentMade', label: '打款' }
+      ].map(ch => {
+        const active = tx[ch.field] ? ' active' : '';
+        return `<span class="status-chip${active}" data-toggle="${ch.field}" data-txid="${tx.id}">${ch.label}</span>`;
+      }).join('');
+
+      return `
+        <tr>
+          <td>${escapeHtml(tx.date)}</td>
+          <td>${escapeHtml(catName)}</td>
+          <td title="${escapeHtml(tx.summary)}">${escapeHtml(truncate(tx.summary, 20))}</td>
+          <td>${escapeHtml(tx.handler)}</td>
+          <td>${escapeHtml(tx.invoiceNumber || '-')}</td>
+          <td class="amount-cell">¥${formatCurrency(tx.amount)}</td>
+          <td class="text-center"><div class="status-chips">${chips}</div></td>
+          <td class="actions-cell">
+            <button class="btn btn-sm" data-edit="${tx.id}">编辑</button>
+            <button class="btn btn-sm btn-danger" data-delete="${tx.id}">删除</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  txCount.textContent = `共 ${txs.length} 条记录`;
+}
+
+// -- Category Filter Dropdown --
+function renderCategoryFilter() {
+  const project = getCurrentProject();
+  const filter = document.getElementById('filter-category');
+  const currentVal = filter.value;
+  filter.innerHTML = '<option value="">全部类别</option>';
+
+  if (project) {
+    project.categories.forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat.id;
+      opt.textContent = cat.name;
+      filter.appendChild(opt);
+    });
+  }
+
+  // restore filter
+  if (project && project.categories.some(c => c.id === currentVal)) {
+    filter.value = currentVal;
+  } else {
+    filter.value = '';
+    AppState.categoryFilterId = '';
+  }
+}
+
+// -- Sort Arrows --
+function renderSortArrows() {
+  document.querySelectorAll('thead th[data-sort]').forEach(th => {
+    const col = th.dataset.sort;
+    const arrow = th.querySelector('.sort-arrow');
+    if (col === AppState.sortColumn) {
+      arrow.textContent = AppState.sortDirection === 'asc' ? '▲' : '▼';
+    } else {
+      arrow.textContent = '';
+    }
+  });
+}
+
+// -- Modals --
+function renderModals() {
+  const project = getCurrentProject();
+
+  // --- Transaction Modal ---
+  const txModal = document.getElementById('modal-transaction');
+  const txTitle = document.getElementById('modal-tx-title');
+
+  if (AppState.editingTransactionId !== null) {
+    txModal.classList.remove('hidden');
+    const tx = AppState.transactions.find(t => t.id === AppState.editingTransactionId);
+    if (tx) {
+      txTitle.textContent = '编辑报销记录';
+      document.getElementById('tx-id').value = tx.id;
+      document.getElementById('tx-date').value = tx.date;
+      document.getElementById('tx-summary').value = tx.summary;
+      document.getElementById('tx-handler').value = tx.handler;
+      document.getElementById('tx-invoice').value = tx.invoiceNumber;
+      document.getElementById('tx-amount').value = tx.amount;
+      document.getElementById('tx-status-office').checked = tx.statusAtResearchOffice;
+      document.getElementById('tx-status-oa').checked = tx.statusOASent;
+      document.getElementById('tx-status-paid').checked = tx.statusPaymentMade;
+    }
+    // populate category dropdown
+    const catSel = document.getElementById('tx-category');
+    catSel.innerHTML = '';
+    if (project) {
+      project.categories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.textContent = cat.name;
+        catSel.appendChild(opt);
+      });
+    }
+    if (tx && project && project.categories.some(c => c.id === tx.categoryId)) {
+      catSel.value = tx.categoryId;
+    }
+  } else if (AppState.editingTransactionId === null && txModal.classList.contains('hidden') === false) {
+    // Check if we're in "add" mode (triggered by button click)
+  }
+
+  // --- Project Modal ---
+  const prjModal = document.getElementById('modal-project');
+  if (AppState.editingProjectId !== null) {
+    prjModal.classList.remove('hidden');
+    const isNew = AppState.editingProjectId === '__new__';
+
+    if (isNew) {
+      document.getElementById('modal-prj-title').textContent = '新建课题';
+      document.getElementById('prj-id').value = '';
+      document.getElementById('prj-name').value = '';
+      document.getElementById('prj-budget').value = '';
+      document.getElementById('btn-delete-project').style.display = 'none';
+      buildCategorySubForm([]);
+    } else {
+      const prj = AppState.projects.find(p => p.id === AppState.editingProjectId);
+      if (prj) {
+        document.getElementById('modal-prj-title').textContent = '编辑课题';
+        document.getElementById('prj-id').value = prj.id;
+        document.getElementById('prj-name').value = prj.name;
+        document.getElementById('prj-budget').value = prj.totalBudget;
+        document.getElementById('btn-delete-project').style.display = 'inline-flex';
+        buildCategorySubForm(prj.categories.map(c => ({ id: c.id, name: c.name, budget: c.budget })));
+      }
+    }
+  } else {
+    prjModal.classList.add('hidden');
+  }
+}
+
+function buildCategorySubForm(categories) {
+  const container = document.getElementById('cat-sub-form');
+  if (categories.length === 0) {
+    container.innerHTML = '<div class="empty-state" style="padding:12px;"><div class="empty-text" style="font-size:0.8rem;">暂无分类，请点击下方按钮添加</div></div>';
+    return;
+  }
+  container.innerHTML = categories.map((cat, i) => `
+    <div class="cat-sub-row">
+      <input type="text" class="cat-name-input" value="${escapeHtml(cat.name)}" placeholder="分类名称" required>
+      <input type="number" class="cat-budget-input" value="${cat.budget}" placeholder="金额" step="0.01" min="0.01" required>
+      <input type="hidden" class="cat-id-input" value="${cat.id || ''}">
+      <button type="button" class="btn-icon cat-remove" title="删除此分类">&times;</button>
+    </div>
+  `).join('');
+}
+
+// Show add transaction modal
+function showAddTransactionModal() {
+  const project = getCurrentProject();
+  if (!project) { alert('请先创建一个课题'); return; }
+  if (project.categories.length === 0) { alert('请先在课题中添加经费分类'); return; }
+
+  AppState.editingTransactionId = '__add__';
+  document.getElementById('modal-tx-title').textContent = '新增报销记录';
+  document.getElementById('tx-id').value = '';
+  document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('tx-summary').value = '';
+  document.getElementById('tx-handler').value = '';
+  document.getElementById('tx-invoice').value = '';
+  document.getElementById('tx-amount').value = '';
+  document.getElementById('tx-status-office').checked = false;
+  document.getElementById('tx-status-oa').checked = false;
+  document.getElementById('tx-status-paid').checked = false;
+
+  const catSel = document.getElementById('tx-category');
+  catSel.innerHTML = '';
+  project.categories.forEach(cat => {
+    const opt = document.createElement('option');
+    opt.value = cat.id;
+    opt.textContent = cat.name;
+    catSel.appendChild(opt);
+  });
+  // pre-select the filtered category if any
+  if (AppState.categoryFilterId && project.categories.some(c => c.id === AppState.categoryFilterId)) {
+    catSel.value = AppState.categoryFilterId;
+  }
+
+  document.getElementById('modal-transaction').classList.remove('hidden');
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+// Show add project modal
+function showAddProjectModal() {
+  AppState.editingProjectId = '__new__';
+  renderModals();
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+// ================================================================
+// 3.12 Main render() orchestrator
+// ================================================================
+function render() {
+  renderHeader();
+  renderDashboard();
+  renderCategories();
+  renderCategoryFilter();
+  renderSortArrows();
+  renderTransactions();
+  renderModals();
+}
+
+// ================================================================
+// 3.13 Utility: escapeHtml, truncate
+// ================================================================
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function truncate(str, maxLen) {
+  if (str.length <= maxLen) return str;
+  return str.slice(0, maxLen) + '…';
+}
+
+// ================================================================
+// 3.14 Event Binding (Event Delegation)
+// ================================================================
+
+// -- Project Selector --
+document.getElementById('project-select').addEventListener('change', function() {
+  AppState.selectedProjectId = this.value || null;
+  AppState.categoryFilterId = '';
+  saveData();
+  render();
+});
+
+// -- New / Edit Project Buttons --
+document.getElementById('btn-new-project').addEventListener('click', showAddProjectModal);
+document.getElementById('btn-edit-project').addEventListener('click', function() {
+  if (AppState.selectedProjectId) {
+    AppState.editingProjectId = AppState.selectedProjectId;
+    renderModals();
+    document.getElementById('modal-overlay').classList.remove('hidden');
+  }
+});
+
+// -- Add Transaction Button --
+document.getElementById('btn-add-transaction').addEventListener('click', showAddTransactionModal);
+
+// -- Export Button --
+document.getElementById('btn-export').addEventListener('click', exportCSV);
+
+// -- Modal Overlay (close on background click) --
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// -- Modal Cancel Buttons --
+document.getElementById('btn-tx-cancel').addEventListener('click', closeModal);
+document.getElementById('btn-prj-cancel').addEventListener('click', closeModal);
+
+// -- Transaction Table: Edit, Delete, Status Toggle (event delegation) --
+document.getElementById('transaction-tbody').addEventListener('click', async function(e) {
+  const target = e.target;
+
+  // Edit button
+  if (target.matches('[data-edit]')) {
+    openTransactionModal(target.dataset.edit);
+    return;
+  }
+
+  // Delete button
+  if (target.matches('[data-delete]')) {
+    await deleteTransaction(target.dataset.delete);
+    return;
+  }
+
+  // Status chip toggle
+  if (target.matches('[data-toggle]')) {
+    await toggleStatus(target.dataset.txid, target.dataset.toggle);
+    return;
+  }
+});
+
+// -- Category Filter --
+document.getElementById('filter-category').addEventListener('change', function() {
+  AppState.categoryFilterId = this.value;
+  renderTransactions();
+});
+
+// -- Column Sort (event delegation on thead) --
+document.querySelector('thead').addEventListener('click', function(e) {
+  const th = e.target.closest('th[data-sort]');
+  if (!th) return;
+  const col = th.dataset.sort;
+  if (AppState.sortColumn === col) {
+    AppState.sortDirection = AppState.sortDirection === 'asc' ? 'desc' : 'asc';
+  } else {
+    AppState.sortColumn = col;
+    AppState.sortDirection = 'asc';
+  }
+  renderSortArrows();
+  renderTransactions();
+});
+
+// -- Transaction Form Submit --
+document.getElementById('form-transaction').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const project = getCurrentProject();
+  if (!project) return;
+
+  const id = document.getElementById('tx-id').value;
+  const data = {
+    categoryId: document.getElementById('tx-category').value,
+    date: document.getElementById('tx-date').value,
+    summary: document.getElementById('tx-summary').value,
+    handler: document.getElementById('tx-handler').value,
+    invoiceNumber: document.getElementById('tx-invoice').value,
+    amount: parseFloat(document.getElementById('tx-amount').value),
+    statusAtResearchOffice: document.getElementById('tx-status-office').checked,
+    statusOASent: document.getElementById('tx-status-oa').checked,
+    statusPaymentMade: document.getElementById('tx-status-paid').checked
+  };
+
+  // Validation
+  if (!data.date) { alert('请选择日期'); return; }
+  if (!data.summary.trim()) { alert('请填写报销摘要'); return; }
+  if (!data.handler.trim()) { alert('请填写经手人'); return; }
+  if (isNaN(data.amount) || data.amount <= 0) { alert('请输入有效的金额'); return; }
+  if (!data.categoryId) { alert('请选择经费类别'); return; }
+
+  if (id) {
+    await updateTransaction(id, data);
+  } else {
+    await addTransaction(data);
+  }
+  closeModal();
+});
+
+// -- Project Form Submit --
+document.getElementById('form-project').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const id = document.getElementById('prj-id').value;
+  const name = document.getElementById('prj-name').value.trim();
+  const totalBudget = parseFloat(document.getElementById('prj-budget').value);
+
+  if (!name) { alert('请填写课题名称'); return; }
+  if (isNaN(totalBudget) || totalBudget <= 0) { alert('请输入有效的经费总额'); return; }
+
+  // Collect categories from sub-form
+  const rows = document.querySelectorAll('#cat-sub-form .cat-sub-row');
+  const categories = [];
+  rows.forEach(row => {
+    const catId = row.querySelector('.cat-id-input').value;
+    const catName = row.querySelector('.cat-name-input').value.trim();
+    const catBudget = parseFloat(row.querySelector('.cat-budget-input').value);
+    if (catName && !isNaN(catBudget) && catBudget > 0) {
+      categories.push({ id: catId || null, name: catName, budget: catBudget });
+    }
+  });
+
+  if (categories.length === 0) { alert('请至少添加一个经费分类'); return; }
+
+  if (id) {
+    const result = await updateProject(id, name, totalBudget, categories);
+    if (result === null) return; // user cancelled on orphan warning
+  } else {
+    await addProject(name, totalBudget, categories);
+  }
+  closeModal();
+});
+
+// -- Delete Project Button (in modal) --
+document.getElementById('btn-delete-project').addEventListener('click', async function() {
+  const id = document.getElementById('prj-id').value;
+  if (id) {
+    closeModal();
+    await deleteProject(id);
+  }
+});
+
+// -- Add Category Row (in project modal) --
+document.getElementById('btn-add-category').addEventListener('click', function() {
+  const container = document.getElementById('cat-sub-form');
+  // Remove empty state if present
+  const emptyDiv = container.querySelector('.empty-state');
+  if (emptyDiv) emptyDiv.remove();
+
+  const row = document.createElement('div');
+  row.className = 'cat-sub-row';
+  row.innerHTML = `
+    <input type="text" class="cat-name-input" placeholder="分类名称" required>
+    <input type="number" class="cat-budget-input" placeholder="金额" step="0.01" min="0.01" required>
+    <input type="hidden" class="cat-id-input" value="">
+    <button type="button" class="btn-icon cat-remove" title="删除此分类">&times;</button>
+  `;
+  container.appendChild(row);
+});
+
+// -- Remove Category Row (event delegation on sub-form) --
+document.getElementById('cat-sub-form').addEventListener('click', function(e) {
+  if (e.target.matches('.cat-remove')) {
+    const row = e.target.closest('.cat-sub-row');
+    if (row) row.remove();
+    // Show empty state if no rows left
+    const container = document.getElementById('cat-sub-form');
+    if (container.querySelectorAll('.cat-sub-row').length === 0) {
+      container.innerHTML = '<div class="empty-state" style="padding:12px;"><div class="empty-text" style="font-size:0.8rem;">暂无分类，请点击下方按钮添加</div></div>';
+    }
+  }
+});
+
+// -- Keyboard: Escape to close modal --
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    const overlay = document.getElementById('modal-overlay');
+    if (!overlay.classList.contains('hidden')) {
+      closeModal();
+    }
+  }
+});
+
+// ================================================================
+// 3.15 Initialization
+// ================================================================
+async function init() {
+  // 初始化 Supabase 客户端（如果配置了）
+  if (USE_SUPABASE) {
+    sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    console.log('Supabase 已连接');
+  }
+
+  await loadData();
+
+  // Set initial selected project
+  if (AppState.projects.length > 0 && !AppState.selectedProjectId) {
+    AppState.selectedProjectId = AppState.projects[0].id;
+  }
+
+  render();
+
+  // Update footer
+  const mode = USE_SUPABASE ? '☁️ 云端协作模式' : '💻 本地模式';
+  document.getElementById('footer-last-save').textContent =
+    AppState.projects.length > 0 ? mode + ' · 数据已加载' : mode + ' · 等待创建课题';
+
+  // 订阅实时变更
+  subscribeSupabaseRealtime();
+
+  console.log('科研经费管理台账 初始化完成');
+  console.log('  模式:', USE_SUPABASE ? '云端协作' : '本地存储');
+  console.log(`  ${AppState.projects.length} 个课题, ${AppState.transactions.length} 条报销记录`);
+}
+
+// Boot
+document.addEventListener('DOMContentLoaded', init);
+
+})();
+</script>
+</body>
+</html>
